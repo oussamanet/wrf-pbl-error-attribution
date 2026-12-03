@@ -14,6 +14,8 @@ Only the scripts and this README. No observational or model data are distributed
 - `namelists/namelist.input.YSU`, `.MYJ`, `.MYNN`: WRF-ARW 4.6 configurations for the three experiments (`bl_pbl_physics` = 1, 2, 5; MM5 surface layer, `sf_sfclay_physics = 1`; one-way nesting, `feedback = 0`).
 - `extraction/remote_extract_wrf.py`: reads `wrfout` files and writes `data/model_fields.csv`.
 - `extraction/remote_pblh.py`: computes model boundary-layer heights and writes `data/pblh_theta.csv`.
+- `extraction/model_levels.py`: number of model levels below given heights and thickness of the lowest layer, for one `wrfout` file.
+- `extraction/met_em_profile.py`: vertical profile of the WPS initial fields (ERA5 on `met_em` levels) at the grid cell nearest to the flight position; writes `met_em_profile.csv`.
 - `analysis/`: the statistical and turbulence analysis (see run order).
 
 ## Directory layout expected by the scripts
@@ -30,6 +32,7 @@ $WRF_PBL_BASE/
     pblh_theta.csv              written by extraction/remote_pblh.py
     obs_tke_blocks.csv          30 s observed TKE blocks
     merged_WRF_OBS_v81.csv      observations matched with the three schemes at 1 and 3 km
+    met_em_profile.csv          written by extraction/met_em_profile.py (initial-field comparison only)
   outputs/                      created automatically; all results are written here
 ```
 
@@ -48,8 +51,13 @@ $WRF_PBL_BASE/
 | 7 | `analysis/phase9_error_attribution.py` | `data/merged_WRF_OBS_v81.csv`, `data/obs_tke_blocks.csv` | scheme spread S, common error E, S/E |
 | 8 | `analysis/recompute_winddir_v81.py` | `data/merged_WRF_OBS_v81.csv` | wind-direction metrics and vector pairwise tests |
 | 9 | `analysis/resolution_analysis.py` | `data/merged_WRF_OBS_v81.csv` | 1 km versus 3 km comparison |
+| 10 | `analysis/block_length_sensitivity.py` | `data/merged_WRF_OBS_v81.csv`, `data/obs_tke_blocks.csv` | Holm tests and S/E for block lengths of 100 to 600 s (calls steps 6 and 7) |
+| 11 | `analysis/flight_leg_geometry.py` | `data/aimms.out` | position and timing of ascent and descent, zi with 50 and 25 m bins |
+| 12 | `analysis/ogive_analysis.py` | `data/aimms.out` | ogive of the 20 Hz variance (`ogive.png`, `ogive_table.csv`) |
+| 13 | `extraction/met_em_profile.py` | `met_em.d03.*` files | `met_em_profile.csv` (run where the `met_em` files are, then copy to `data/`) |
+| 14 | `analysis/initial_field_comparison.py` | `data/aimms.out`, `data/met_em_profile.csv` | bias and RMSE of the ERA5 initial and analysis fields against the aircraft (`initial_field_comparison.csv`, `initial_field_profiles.png`) |
 
-Steps 1 and 2 need the raw WRF output; steps 3 to 9 need only the tables in `data/`.
+Steps 1, 2 and 13 need the raw WRF or WPS output; the other steps need only the tables in `data/`. Step 10 takes a list of block lengths as arguments, for example `python analysis/block_length_sensitivity.py 100 200 300 400 600`. `extraction/model_levels.py` is run on one file, for example `python extraction/model_levels.py wrfout_d03_2026-02-15_12:00:00`.
 
 ## Settings used throughout
 
